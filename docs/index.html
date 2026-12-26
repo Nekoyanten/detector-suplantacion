@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Detector de suplantación: ¿se nota que no eres tú?</title>
+<meta name="description" content="Escribe una frase diez veces. La página aprende tu ritmo y dice si quien escribe después eres tú.">
+<meta property="og:title" content="¿Se nota que no eres tú por cómo escribes?">
+<meta property="og:image" content="https://nekoyanten.github.io/detector-suplantacion/portada.webp">
+<meta name="theme-color" content="#0b2b2a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%233fe3cb' d='M12 1c.8 7 4 10.2 11 11-7 .8-10.2 4-11 11-.8-7-4-10.2-11-11 7-.8 10.2-4 11-11Z'/></svg>">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="ancho">
+  <nav aria-label="Enlaces"><a href="https://nekoyanten.github.io">Nicolas Yantén</a><a href="https://github.com/Nekoyanten/detector-suplantacion">Ver código</a></nav>
+  <h1>¿Se nota que no eres tú por cómo escribes?</h1>
+  <p class="entrada">Aunque alguien robe tu clave, no la escribe con tu ritmo. Registra el tuyo y compruébalo.</p>
+</header>
+
+<main>
+  <section class="ancho" aria-labelledby="t-demo">
+    <h2 id="t-demo" class="oculto">Demostración</h2>
+    <div class="modos" role="group" aria-label="Elige cómo probarlo">
+      <button type="button" id="m-propio" aria-pressed="true">Con tu teclado</button>
+      <button type="button" id="m-caso" aria-pressed="false">Con un caso del estudio</button>
+    </div>
+    <div class="demo">
+      <div class="panel">
+        <div id="propio">
+          <h3 id="paso">Paso 1. Registra tu ritmo</h3>
+          <p id="guia" class="apoyo"></p>
+          <label for="campo">Escribe: <strong id="frase"></strong></label>
+          <input id="campo" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="mensaje">
+          <p id="mensaje" role="status"></p>
+          <p class="acciones"><button type="button" class="boton claro" id="otra" hidden>Probar otra vez</button><button type="button" class="enlace" id="cero" hidden>Empezar de cero</button></p>
+        </div>
+        <div id="caso" hidden>
+          <h3>Una persona registró su clave. ¿Quién escribe ahora?</h3>
+          <p class="apoyo">Son tiempos reales de dos participantes del estudio, que escribieron la clave <strong>.tie5Roanl</strong>.</p>
+          <p class="acciones"><button type="button" class="boton claro" id="c-otra" aria-pressed="true">Otra persona</button><button type="button" class="boton claro" id="c-dueño" aria-pressed="false">La misma, otro día</button></p>
+        </div>
+        <div id="resultado" aria-live="polite" hidden>
+          <p id="veredicto"></p>
+          <div class="medidor" aria-hidden="true"><span id="limite"></span><span id="punto"></span></div>
+          <p class="extremos" aria-hidden="true"><span>Otra persona</span><span>Misma persona</span></p>
+          <p id="razon" class="apoyo"></p>
+        </div>
+      </div>
+      <figure class="panel">
+        <figcaption><h3>El ritmo, tecla por tecla</h3>
+          <p class="leyenda"><span><i class="r"></i>Registro</span><span><i class="n"></i>Intento por comprobar</span></p></figcaption>
+        <div id="ritmo"></div>
+        <p class="apoyo">Cada fila es un intento. Cada bloque es una tecla: su ancho es el tiempo que estuvo presionada.</p>
+        <details id="detalle" hidden><summary>Ver los tiempos de cada tecla</summary><div class="desliza" tabindex="0" role="region" aria-label="Tiempos de cada tecla"><table id="tiempos"></table></div></details>
+      </figure>
+    </div>
+    <p class="apoyo">Lo que escribes no se envía ni se guarda. Solo se miden los tiempos, en esta página.</p>
+  </section>
+
+  <section class="ancho dos">
+    <article>
+      <h2>¿Qué tan estricto debe ser?</h2>
+      <p class="apoyo">Si es más estricto, entran menos impostores, pero te rechaza más a ti. Mueve el control: también cambia la demostración.</p>
+      <label for="corte" class="oculto">Nivel de exigencia</label>
+      <input id="corte" type="range" min="0" step="1">
+      <p class="extremos" aria-hidden="true"><span>Más cómodo</span><span>Más estricto</span></p>
+      <dl id="tasas" class="tasas"></dl>
+      <p class="apoyo">Medido con 51 personas, 10 registros y 3 intentos. El modelo no vio a quienes evalúa.</p>
+    </article>
+    <article>
+      <h2>¿Cuántas veces hay que registrarse?</h2>
+      <p class="apoyo">Error al comprobar en otro día. Más bajo es mejor.</p>
+      <div id="curva"></div>
+      <p class="apoyo" id="n-curva"></p>
+    </article>
+  </section>
+
+  <section class="ancho dos">
+    <article>
+      <h2>Qué se aprendió</h2>
+      <ul class="notas" id="hallazgos"></ul>
+    </article>
+    <article>
+      <h2>Lo que no resuelve</h2>
+      <ul class="notas">
+        <li><strong>La víctima manipulada.</strong> Si un estafador convence a alguien de entrar a su propia cuenta, el ritmo es el correcto. Haría falta otra señal, y estos datos no incluyen ese caso.</li>
+        <li><strong>Otro teclado u otra frase.</strong> El modelo aprendió con una sola clave en un solo portátil. En tu equipo puede fallar más que en estas cifras.</li>
+        <li><strong>El celular.</strong> El teclado táctil no informa cuánto se sostiene cada tecla, y esa es la mejor señal.</li>
+        <li><strong>Decidir solo.</strong> Con estos errores sirve para pedir una verificación más, no para bloquear a nadie.</li>
+      </ul>
+    </article>
+  </section>
+
+  <section class="ancho">
+    <article>
+      <h2>Cómo se hizo</h2>
+      <ol class="pasos">
+        <li><h3>Los datos</h3><p>51 personas escribieron la misma clave 400 veces, en 8 sesiones de días distintos. Es un estudio público de la Universidad Carnegie Mellon.</p></li>
+        <li><h3>El punto de partida</h3><p>Repetí el mejor método publicado y obtuve su mismo error: 9,62 %. Así sé que mido bien.</p></li>
+        <li><h3>El caso real</h3><p>Ese resultado pide 200 registros. Lo medí de nuevo con 10, que es lo que alguien aceptaría.</p></li>
+        <li><h3>El modelo</h3><p>Una regresión logística con cuatro medidas. Aprende de unas personas y se evalúa con otras.</p></li>
+        <li><h3>La corrección</h3><p>Una versión daba mejor, pero reconocía la práctica y no a la persona. La descarté.</p></li>
+      </ol>
+      <p class="acciones"><a href="https://github.com/Nekoyanten/detector-suplantacion/blob/main/METODOLOGIA.md">Metodología completa</a></p>
+    </article>
+  </section>
+</main>
+
+<footer class="ancho"><p>Datos: <a href="https://www.cs.cmu.edu/~keystroke/">Killourhy y Maxion, 2009</a>.</p><p>De datos dispersos a algo con forma.</p></footer>
+<noscript><p class="ancho">La demostración necesita JavaScript. El resumen está en el <a href="https://github.com/Nekoyanten/detector-suplantacion">repositorio</a>.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
