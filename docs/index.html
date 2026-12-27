@@ -8,76 +8,99 @@
 <meta name="description" content="Escribe una frase diez veces. La página aprende tu ritmo y dice si quien escribe después eres tú.">
 <meta property="og:title" content="¿Se nota que no eres tú por cómo escribes?">
 <meta property="og:image" content="https://nekoyanten.github.io/detector-suplantacion/portada.webp">
-<meta name="theme-color" content="#0b2b2a">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%233fe3cb' d='M12 1c.8 7 4 10.2 11 11-7 .8-10.2 4-11 11-.8-7-4-10.2-11-11 7-.8 10.2-4 11-11Z'/></svg>">
+<meta name="theme-color" content="#f1f3f6">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1' y='7' width='6' height='10' rx='1.5' fill='%232b5fa8'/><rect x='9' y='7' width='3' height='10' rx='1.5' fill='%232b5fa8'/><rect x='14' y='7' width='9' height='10' rx='1.5' fill='%23c43c6a'/></svg>">
+<link rel="preload" href="fuentes/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<header class="ancho">
-  <nav aria-label="Enlaces"><a href="https://nekoyanten.github.io">Nicolas Yantén</a><a href="https://github.com/Nekoyanten/detector-suplantacion">Ver código</a></nav>
-  <h1>¿Se nota que no eres tú por cómo escribes?</h1>
-  <p class="entrada">Aunque alguien robe tu clave, no la escribe con tu ritmo. Registra el tuyo y compruébalo.</p>
+<header class="ancho cabecera">
+  <nav aria-label="Enlaces"><a href="https://nekoyanten.github.io">Nicolas Yantén</a><a href="https://github.com/Nekoyanten/detector-suplantacion">Código en GitHub</a></nav>
+  <h1>Alguien puede robar tu clave, pero no tu forma de escribirla</h1>
+  <p class="entrada">Cada persona sostiene las teclas y salta entre ellas con un ritmo propio. Esta página lo aprende en diez intentos y dice si quien escribe después parece la misma persona.</p>
 </header>
 
 <main>
   <section class="ancho" aria-labelledby="t-demo">
     <h2 id="t-demo" class="oculto">Demostración</h2>
     <div class="modos" role="group" aria-label="Elige cómo probarlo">
-      <button type="button" id="m-propio" aria-pressed="true">Con tu teclado</button>
-      <button type="button" id="m-caso" aria-pressed="false">Con un caso del estudio</button>
+      <button type="button" id="m-caso" aria-pressed="true">Un caso real del estudio</button>
+      <button type="button" id="m-propio" aria-pressed="false">Con tu teclado</button>
     </div>
     <div class="demo">
-      <div class="panel">
-        <div id="propio">
-          <h3 id="paso">Paso 1. Registra tu ritmo</h3>
+      <div class="lado">
+        <div id="caso" hidden>
+          <h3>Una persona registró su clave. ¿Quién escribe ahora?</h3>
+          <p class="apoyo">Son tiempos reales de dos participantes del estudio, que escribieron la clave <kbd class="clave">.tie5Roanl</kbd>. Cambia quién escribe y mira cómo cambia el ritmo.</p>
+          <div class="elige" role="group" aria-label="Quién escribe ahora">
+            <button type="button" id="c-otra" aria-pressed="true">Otra persona</button>
+            <button type="button" id="c-dueño" aria-pressed="false">La misma, otro día</button>
+          </div>
+        </div>
+        <div id="propio" hidden>
+          <h3 id="paso">Paso 1 de 2. Registra tu ritmo</h3>
           <p id="guia" class="apoyo"></p>
-          <label for="campo">Escribe: <strong id="frase"></strong></label>
+          <div id="teclas" class="teclas" aria-hidden="true"></div>
+          <label for="campo">Escribe <strong id="frase"></strong></label>
           <input id="campo" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="mensaje">
+          <ol id="progreso" class="progreso" aria-label="Intentos"></ol>
           <p id="mensaje" role="status"></p>
           <p class="acciones"><button type="button" class="boton claro" id="otra" hidden>Probar otra vez</button><button type="button" class="enlace" id="cero" hidden>Empezar de cero</button></p>
         </div>
-        <div id="caso" hidden>
-          <h3>Una persona registró su clave. ¿Quién escribe ahora?</h3>
-          <p class="apoyo">Son tiempos reales de dos participantes del estudio, que escribieron la clave <strong>.tie5Roanl</strong>.</p>
-          <p class="acciones"><button type="button" class="boton claro" id="c-otra" aria-pressed="true">Otra persona</button><button type="button" class="boton claro" id="c-dueño" aria-pressed="false">La misma, otro día</button></p>
-        </div>
         <div id="resultado" aria-live="polite" hidden>
-          <p id="veredicto"></p>
+          <p class="decision"><span id="veredicto"></span><span id="subveredicto"></span></p>
           <div class="medidor" aria-hidden="true"><span id="limite"></span><span id="punto"></span></div>
-          <p class="extremos" aria-hidden="true"><span>Otra persona</span><span>Misma persona</span></p>
+          <p class="extremos" aria-hidden="true"><span>Pediría verificar</span><span>Dejaría entrar</span></p>
           <p id="razon" class="apoyo"></p>
         </div>
+        <p id="invita" class="acciones" hidden><button type="button" class="boton" id="ir-propio">Ahora pruébalo con tu teclado</button></p>
       </div>
-      <figure class="panel">
+      <figure class="lado ritmo">
         <figcaption><h3>El ritmo, tecla por tecla</h3>
-          <p class="leyenda"><span><i class="r"></i>Registro</span><span><i class="n"></i>Intento por comprobar</span></p></figcaption>
+          <p class="leyenda"><span><i class="r"></i>Registro del dueño</span><span><i class="n"></i>Quien escribe ahora</span></p></figcaption>
         <div id="ritmo"></div>
-        <p class="apoyo">Cada fila es un intento. Cada bloque es una tecla: su ancho es el tiempo que estuvo presionada.</p>
+        <p class="apoyo">Cada fila es un intento y cada bloque, una tecla. El ancho es cuánto estuvo presionada; el espacio entre bloques, cuánto tardó en llegar a la siguiente.</p>
         <details id="detalle" hidden><summary>Ver los tiempos de cada tecla</summary><div class="desliza" tabindex="0" role="region" aria-label="Tiempos de cada tecla"><table id="tiempos"></table></div></details>
       </figure>
     </div>
-    <p class="apoyo">Lo que escribes no se envía ni se guarda. Solo se miden los tiempos, en esta página.</p>
+    <p class="apoyo privado">Lo que escribes no se envía ni se guarda. Solo se miden los tiempos, en esta página.</p>
   </section>
 
-  <section class="ancho dos">
+  <section class="ancho bloque" aria-labelledby="t-flujo">
+    <h2 id="t-flujo" class="grande">Dónde encaja en un inicio de sesión</h2>
+    <p class="entrada">No reemplaza la clave ni bloquea a nadie. Decide cuándo vale la pena pedir una prueba más, como un código al celular.</p>
+    <ol class="flujo">
+      <li><span class="caja">La persona escribe usuario y clave</span><p>Como siempre. No se le pide nada nuevo.</p></li>
+      <li><span class="caja">¿La clave es correcta?</span><p>Si no lo es, se rechaza como hoy. El ritmo no salva una clave equivocada.</p></li>
+      <li><span class="caja">Se compara el ritmo con el registro</span><p>Cuatro medidas de los tiempos y una regresión logística dan un puntaje. Tarda milisegundos y no necesita servidor.</p></li>
+      <li class="rama">
+        <span class="caja entra">Parecido: entra sin fricción</span>
+        <span class="caja verifica">Dudoso: se pide un código</span>
+        <p>La exigencia la elige quien opera el sistema, con el control de abajo.</p>
+      </li>
+      <li><span class="caja">El registro se actualiza</span><p>Cada ingreso válido renueva el ritmo guardado, porque el ritmo cambia con los días.</p></li>
+    </ol>
+  </section>
+
+  <section class="ancho bloque dos" aria-labelledby="t-exigencia">
     <article>
-      <h2>¿Qué tan estricto debe ser?</h2>
-      <p class="apoyo">Si es más estricto, entran menos impostores, pero te rechaza más a ti. Mueve el control: también cambia la demostración.</p>
+      <h2 id="t-exigencia">Qué tan exigente debe ser</h2>
+      <p class="apoyo">Más exigencia deja pasar menos impostores, pero le pide el código más veces al dueño. Mueve el control: también cambia la demostración de arriba.</p>
       <label for="corte" class="oculto">Nivel de exigencia</label>
       <input id="corte" type="range" min="0" step="1">
-      <p class="extremos" aria-hidden="true"><span>Más cómodo</span><span>Más estricto</span></p>
-      <dl id="tasas" class="tasas"></dl>
-      <p class="apoyo">Medido con 51 personas, 10 registros y 3 intentos. El modelo no vio a quienes evalúa.</p>
+      <p class="extremos" aria-hidden="true"><span>Más cómodo</span><span>Más exigente</span></p>
+      <div id="tasas" class="tasas"></div>
+      <p class="apoyo">Medido con 51 personas, 10 registros y 3 intentos, con un mismo corte para todos. El modelo no vio a quienes evalúa.</p>
     </article>
     <article>
-      <h2>¿Cuántas veces hay que registrarse?</h2>
+      <h2>Cuántas veces hay que registrarse</h2>
       <p class="apoyo">Error al comprobar en otro día. Más bajo es mejor.</p>
-      <div id="curva"></div>
+      <div id="curva" class="grafica"></div>
       <p class="apoyo" id="n-curva"></p>
     </article>
   </section>
 
-  <section class="ancho dos">
+  <section class="ancho bloque dos">
     <article>
       <h2>Qué se aprendió</h2>
       <ul class="notas" id="hallazgos"></ul>
@@ -93,22 +116,21 @@
     </article>
   </section>
 
-  <section class="ancho">
-    <article>
-      <h2>Cómo se hizo</h2>
-      <ol class="pasos">
-        <li><h3>Los datos</h3><p>51 personas escribieron la misma clave 400 veces, en 8 sesiones de días distintos. Es un estudio público de la Universidad Carnegie Mellon.</p></li>
-        <li><h3>El punto de partida</h3><p>Repetí el mejor método publicado y obtuve su mismo error: 9,62 %. Así sé que mido bien.</p></li>
-        <li><h3>El caso real</h3><p>Ese resultado pide 200 registros. Lo medí de nuevo con 10, que es lo que alguien aceptaría.</p></li>
-        <li><h3>El modelo</h3><p>Una regresión logística con cuatro medidas. Aprende de unas personas y se evalúa con otras.</p></li>
-        <li><h3>La corrección</h3><p>Una versión daba mejor, pero reconocía la práctica y no a la persona. La descarté.</p></li>
-      </ol>
-      <p class="acciones"><a href="https://github.com/Nekoyanten/detector-suplantacion/blob/main/METODOLOGIA.md">Metodología completa</a></p>
-    </article>
+  <section class="ancho bloque">
+    <h2>Cómo se hizo</h2>
+    <ol class="pasos">
+      <li><h3>Los datos</h3><p>51 personas escribieron la misma clave 400 veces, en 8 sesiones de días distintos. Es un estudio público de la Universidad Carnegie Mellon.</p></li>
+      <li><h3>El punto de partida</h3><p>Repetí el mejor método publicado y obtuve su mismo error: 9,62 %. Así sé que mido bien.</p></li>
+      <li><h3>El caso real</h3><p>Ese resultado pide 200 registros. Lo medí de nuevo con 10, que es lo que alguien aceptaría.</p></li>
+      <li><h3>El modelo</h3><p>Una regresión logística con cuatro medidas. Aprende de unas personas y se evalúa con otras.</p></li>
+      <li><h3>La corrección</h3><p>Una versión daba mejor, pero reconocía la práctica y no a la persona. La descarté.</p></li>
+      <li><h3>La comprobación</h3><p>Las pruebas verifican que Python y el navegador dan el mismo puntaje y que nadie evaluado entra al entrenamiento.</p></li>
+    </ol>
+    <p class="acciones"><a href="https://github.com/Nekoyanten/detector-suplantacion/blob/main/METODOLOGIA.md">Metodología completa</a></p>
   </section>
 </main>
 
-<footer class="ancho"><p>Datos: <a href="https://www.cs.cmu.edu/~keystroke/">Killourhy y Maxion, 2009</a>.</p><p>De datos dispersos a algo con forma.</p></footer>
+<footer class="ancho"><p>Datos: <a href="https://www.cs.cmu.edu/~keystroke/">Killourhy y Maxion, 2009</a>.</p><p>Nicolas Yantén. De datos dispersos a algo con forma.</p></footer>
 <noscript><p class="ancho">La demostración necesita JavaScript. El resumen está en el <a href="https://github.com/Nekoyanten/detector-suplantacion">repositorio</a>.</p></noscript>
 <script type="module" src="app.js"></script>
 </body>

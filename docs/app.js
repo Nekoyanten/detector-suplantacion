@@ -13,7 +13,7 @@ let modelo, resultados, caso;
 try { [modelo, resultados, caso] = await Promise.all(['modelo.json', 'resultados.json', 'caso.json'].map(leer)); }
 catch { $('mensaje').textContent = 'No fue posible cargar el modelo. Recarga la página.'; throw new Error('sin modelo'); }
 
-let modo = 'propio', quien = 'otra', corte = modelo.corte;
+let modo = 'caso', quien = 'otra', corte = modelo.corte;
 let registro = [], intentos = [];
 const visto = () => (modo === 'propio' ? { teclas: [...FRASE], registro, intentos } : { teclas: caso.teclas, registro: caso.registro, intentos: caso[quien] });
 
@@ -33,7 +33,7 @@ function dibujar() {
     inicios(x).forEach((t, i) => { s += `<rect x="${(t / max * W).toFixed(1)}" y="${y + 4}" width="${Math.max(3, x.pulsos[i] / max * W).toFixed(1)}" height="17" rx="2" fill="var(${c === 'r' ? '--registro' : '--nuevo'})" fill-opacity=".85" stroke="var(--panel)"><title>${limpio(nombre(teclas[i]))}: ${seg(x.pulsos[i])}</title></rect>`; });
   }
   const H = total * alto + 16;
-  s += `<rect x="-6" y="${modelo.registro * alto + 11}" width="${W + 12}" height="${H - modelo.registro * alto - 8}" fill="none" stroke="var(--claro)" stroke-dasharray="5 5"/>`;
+  s += `<rect x="-6" y="${modelo.registro * alto + 11}" width="${W + 12}" height="${H - modelo.registro * alto - 8}" fill="none" stroke="var(--tinta)" stroke-dasharray="5 5" rx="4"/>`;
   $('ritmo').innerHTML = `<svg viewBox="-8 0 ${W + 16} ${H + 28}" role="img" aria-label="${reg.length} intentos de registro y ${ult.length} por comprobar. Los tiempos están en la tabla.">${s}<text x="0" y="${H + 24}">0 s</text><text x="${W}" y="${H + 24}" text-anchor="end">${seg(max)}</text></svg>`;
 }
 
@@ -43,7 +43,10 @@ function mostrarResultado() {
   $('resultado').hidden = $('detalle').hidden = !listo;
   if (!listo) return;
   const p = puntuar(modelo, reg, ult), igual = p >= corte;
-  $('veredicto').textContent = igual ? 'Parece la misma persona' : 'No parece la misma persona';
+  // El sistema nunca bloquea: o deja entrar o pide una prueba más.
+  $('veredicto').textContent = igual ? 'Dejaría entrar' : 'Pediría una verificación';
+  $('veredicto').className = igual ? 'entra' : 'verifica';
+  $('subveredicto').textContent = igual ? 'Parece la misma persona.' : 'No parece la misma persona: pediría, por ejemplo, un código al celular.';
   const lugar = (v) => `${Math.max(3, Math.min(97, (v + 5) / 10 * 100))}%`;
   $('resultado').style.setProperty('--p', lugar(p)); $('resultado').style.setProperty('--l', lugar(corte));
 
@@ -51,7 +54,7 @@ function mostrarResultado() {
   const antes = teclas.map((_, i) => mediana(reg.map((r) => r.pulsos[i]))), ahora = teclas.map((_, i) => mediana(ult.map((r) => r.pulsos[i])));
   const k = dif.indexOf(Math.max(...dif));
   $('razon').textContent = (igual && dif[k] < 2 ? 'Los tiempos se mantienen cerca de los registrados.' : `La tecla que más cambió fue «${nombre(teclas[k])}»: ${seg(antes[k])} en el registro y ${seg(ahora[k])} ahora.`)
-    + (modo === 'caso' && quien === 'dueño' && !igual ? ' Es un rechazo equivocado: era la misma persona.' : modo === 'caso' && quien === 'otra' && igual ? ' Es un error: era otra persona.' : '');
+    + (modo === 'caso' && quien === 'dueño' && !igual ? ' Aquí se equivoca: era la misma persona y le pediría el código sin necesidad.' : modo === 'caso' && quien === 'otra' && igual ? ' Aquí se equivoca: era otra persona y la dejaría entrar.' : modo === 'caso' ? ' Acierta: así fue.' : '');
   $('tiempos').innerHTML = `<thead><tr><th scope="col">Tecla</th><th scope="col">Registro</th><th scope="col">Ahora</th><th scope="col">Cambio</th></tr></thead><tbody>${teclas.map((t, i) => `<tr><th scope="row">${limpio(nombre(t))}</th><td>${seg(antes[i])}</td><td>${seg(ahora[i])}</td><td>${ahora[i] >= antes[i] ? '+' : '−'}${pct(Math.abs(ahora[i] / antes[i] - 1))}</td></tr>`).join('')}</tbody>`;
 }
 
@@ -59,11 +62,21 @@ function mostrarResultado() {
 const campo = $('campo');
 let teclas = [];
 const decir = (t) => { $('mensaje').textContent = t; };
-const reiniciar = (t) => { teclas = []; campo.value = ''; if (t) decir(t); };
+$('teclas').innerHTML = [...FRASE].map((t) => `<span${t === ' ' ? ' class="espacio"' : ''}>${t === ' ' ? '' : limpio(t)}</span>`).join('');
+const tapas = [...$('teclas').children];
+function pintarTeclas() { // se hunde la que está presionada; quedan marcadas las ya escritas
+  tapas.forEach((el, i) => { const t = teclas[i]; el.classList.toggle('hecha', !!t); el.classList.toggle('abajo', !!t && t.sube === null); });
+  $('teclas').classList.toggle('otra', registro.length === modelo.registro);
+}
+const reiniciar = (t) => { teclas = []; campo.value = ''; pintarTeclas(); if (t) decir(t); };
+$('progreso').innerHTML = Array.from({ length: modelo.registro + modelo.seguidos }, (_, i) => `<li class="${i >= modelo.registro ? 'n' : ''}${i === modelo.registro ? ' corte' : ''}"></li>`).join('');
+const pintarProgreso = () => [...$('progreso').children].forEach((el, i) => el.classList.toggle('listo', i < modelo.registro ? i < registro.length : i - modelo.registro < intentos.length));
 
 function guiar() {
   const falta = modelo.registro - registro.length, lista = intentos.length === modelo.seguidos;
-  $('paso').textContent = falta ? 'Paso 1. Registra tu ritmo' : lista ? 'Paso 3. El resultado' : 'Paso 2. ¿Quién escribe ahora?';
+  $('paso').textContent = falta ? 'Paso 1 de 2. Registra tu ritmo' : lista ? 'El resultado' : 'Paso 2 de 2. ¿Quién escribe ahora?';
+  $('progreso').setAttribute('aria-label', `${registro.length} de ${modelo.registro} registros y ${intentos.length} de ${modelo.seguidos} intentos`);
+  pintarProgreso(); pintarTeclas();
   $('guia').textContent = falta ? `Escribe la frase ${modelo.registro} veces, como escribes siempre.`
     : lista ? 'Prueba de nuevo contigo o pásale el teclado a alguien más.'
       : `Escríbela ${modelo.seguidos} veces, o pásale el teclado a alguien. Si no hay nadie, prueba con una sola mano.`;
@@ -88,11 +101,13 @@ campo.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() !== FRASE[i]) return reiniciar(`Seguía «${nombre(FRASE[i])}». Empieza de nuevo la frase.`);
   teclas.push({ codigo: e.code, baja: e.timeStamp, sube: null });
   campo.value = FRASE.slice(0, i + 1);
+  pintarTeclas();
 });
 campo.addEventListener('keyup', (e) => {
   const t = teclas.findLast((x) => x.codigo === e.code && x.sube === null);
   if (!t) return;
   t.sube = e.timeStamp;
+  pintarTeclas();
   if (teclas.length === FRASE.length && teclas.every((x) => x.sube !== null)) completar();
 });
 campo.addEventListener('beforeinput', (e) => { if (e.cancelable) e.preventDefault(); reiniciar(e.inputType?.includes('Paste') || e.inputType?.includes('Drop') ? 'Hay que escribirla, no pegarla.' : 'Este teclado no informa cuánto se sostiene cada tecla. Usa uno físico o mira el caso del estudio.'); });
@@ -104,10 +119,12 @@ function cambiarModo(m) {
   modo = m;
   for (const x of ['propio', 'caso']) { $(x).hidden = x !== m; $(`m-${x}`).setAttribute('aria-pressed', x === m); }
   for (const x of ['otra', 'dueño']) $(`c-${x}`).setAttribute('aria-pressed', x === quien);
+  $('invita').hidden = m !== 'caso';
   dibujar(); mostrarResultado();
 }
 $('m-propio').addEventListener('click', () => { cambiarModo('propio'); if (!campo.disabled) campo.focus(); });
 $('m-caso').addEventListener('click', () => cambiarModo('caso'));
+$('ir-propio').addEventListener('click', () => { cambiarModo('propio'); $('m-propio').focus(); if (!campo.disabled) campo.focus(); });
 for (const x of ['otra', 'dueño']) $(`c-${x}`).addEventListener('click', () => { quien = x; cambiarModo('caso'); });
 $('otra').addEventListener('click', () => { intentos = []; decir(''); guiar(); dibujar(); mostrarResultado(); campo.focus(); });
 $('cero').addEventListener('click', () => { registro = []; intentos = []; reiniciar(); decir(''); guiar(); dibujar(); mostrarResultado(); campo.focus(); });
@@ -115,8 +132,13 @@ $('cero').addEventListener('click', () => { registro = []; intentos = []; reinic
 const { tasas, curva, error } = resultados;
 function exigir() {
   const t = tasas[$('corte').value]; corte = t.corte;
-  $('tasas').innerHTML = [['te rechaza el mismo día', t.hoy], ['te rechaza otro día', t.otro], ['deja pasar a otra persona', t.impostor]].map(([n, v]) => `<div><dt>${n}</dt><dd>${pct(v)}</dd></div>`).join('');
-  $('corte').setAttribute('aria-valuetext', `Te rechaza ${pct(t.hoy)} el mismo día y ${pct(t.otro)} otro día. Deja pasar a otra persona ${pct(t.impostor)}`);
+  const cien = (v) => Math.round(v * 100), puntos = (v, c) => `<div class="puntos ${c}" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i${i < cien(v) ? ' class="si"' : ''}></i>`).join('')}</div>`;
+  $('tasas').innerHTML = [
+    [`De cada 100 ingresos del dueño el mismo día, a <b>${cien(t.hoy)}</b> les pediría el código.`, t.hoy, 'verifica'],
+    [`De cada 100 ingresos del dueño en otro día, a <b>${cien(t.otro)}</b> les pediría el código.`, t.otro, 'verifica'],
+    [`De cada 100 impostores con la clave correcta, <b>${cien(t.impostor)}</b> entrarían sin código.`, t.impostor, 'nuevo'],
+  ].map(([texto, v, c]) => `<div class="tasa"><p>${texto}</p>${puntos(v, c)}</div>`).join('');
+  $('corte').setAttribute('aria-valuetext', `Pide el código al dueño ${pct(t.hoy)} el mismo día y ${pct(t.otro)} otro día. Deja entrar a ${pct(t.impostor)} de los impostores`);
   mostrarResultado();
 }
 $('corte').max = tasas.length - 1;
@@ -130,7 +152,7 @@ $('corte').addEventListener('input', exigir);
   let s = '';
   for (const v of [0, 0.1, 0.2, 0.3]) s += `<line x1="${izq}" x2="${W - der}" y1="${y(v)}" y2="${y(v)}" stroke="var(--linea)"/><text x="${izq - 8}" y="${y(v) + 5}" text-anchor="end">${pct(v)}</text>`;
   curva.forEach((c, i) => { s += `<text x="${x(i)}" y="${H - 14}" text-anchor="middle">${c.muestras}</text>`; });
-  for (const [k, n, color] of [['referencia', 'Método publicado', '--resto'], ['modelo', 'Modelo', '--registro'], ['tres', movil ? '3 intentos' : 'Con 3 intentos', '--acento']]) {
+  for (const [k, n, color] of [['referencia', 'Método publicado', '--resto'], ['modelo', 'Modelo', '--registro-claro'], ['tres', movil ? '3 intentos' : 'Con 3 intentos', '--registro']]) {
     s += `<path d="${curva.map((c, i) => `${i ? 'L' : 'M'}${x(i)} ${y(c[k])}`).join('')}" fill="none" stroke="var(${color})" stroke-width="2.5"/>`;
     s += curva.map((c, i) => `<circle cx="${x(i)}" cy="${y(c[k])}" r="5" fill="var(${color})" stroke="var(--panel)" stroke-width="2"><title>${n}, ${c.muestras} registros: ${pct(c[k], 1)}</title></circle>`).join('');
     s += `<text x="${W - der + 14}" y="${y(curva.at(-1)[k]) + 5}">${movil && k === 'referencia' ? 'Publicado' : n}</text>`;
@@ -148,4 +170,4 @@ $('corte').addEventListener('input', exigir);
 
 $('frase').textContent = FRASE;
 guiar(); exigir();
-cambiarModo(matchMedia('(hover: none) and (pointer: coarse)').matches ? 'caso' : 'propio');
+cambiarModo('caso');
