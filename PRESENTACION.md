@@ -9,7 +9,7 @@ Un guion de cinco minutos con la demo abierta, y qué cambiar según quién escu
 **2. La idea (30 segundos).** "Cada persona sostiene las teclas y salta entre ellas con un ritmo propio. Eso se puede medir sin pedirle nada más a nadie."
 
 **3. La demo (2 minutos).**
-- Muestra el caso real con **Otra persona**: el sistema pide verificación. Señala las dos zonas de la gráfica: los bloques fucsia no se parecen a los azules.
+- Muestra el caso real con **Otra persona**: el sistema pide verificación. Señala las dos zonas de la gráfica: los bloques rosados no se parecen a los violetas.
 - Cambia a **La misma, otro día** y señala que el ritmo cambia con los días. Es la razón por la que el registro debe actualizarse.
 - Si hay tiempo y un teclado físico, haz el registro en vivo y pásale el teclado a alguien del público. Es el momento que más se recuerda.
 

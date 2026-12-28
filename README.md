@@ -90,5 +90,5 @@ Kevin S. Killourhy y Roy A. Maxion, *Comparing Anomaly Detectors for Keystroke D
 
 ---
 
-Nicolas Yantén · [Portafolio](https://nekoyanten.github.io)
+Nicolas Yanten · [Portafolio](https://nekoyanten.github.io)
 De datos dispersos a algo con forma.
